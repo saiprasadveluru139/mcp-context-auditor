@@ -4,7 +4,7 @@ Measure how many context-window tokens an MCP server's tool catalog costs — be
 
 When a client connects to a Model Context Protocol server, it loads every tool's name, description, and input schema into the model's context window on every request. Connect five servers and the catalog alone can eat a large share of the window, crowding out the actual work. Server authors have no easy way to see that cost, and no CI gate when a description edit quietly doubles it.
 
-`mcp-context-auditor` connects to a server (or reads a saved `tools/list` document), estimates the token cost of each tool, ranks them most expensive first, warns about the entries that dominate the catalog, and can fail CI when the total passes a budget or grows past a saved baseline.
+`mcp-context-auditor` connects to a server — over stdio or streamable HTTP — (or reads a saved `tools/list` document), estimates the token cost of each tool, ranks them most expensive first, warns about the entries that dominate the catalog, and can fail CI when the total passes a budget or grows past a saved baseline.
 
 ## Install
 
@@ -50,6 +50,20 @@ mcp-context-auditor --catalog-file catalog.json --format markdown
 ```
 
 The catalog file may hold the `tools/list` result object (`{"tools": [...]}`), a full JSON-RPC response carrying that result, or a bare list of tool definitions.
+
+Measure a remote server over streamable HTTP instead:
+
+```bash
+mcp-context-auditor --server-url http://127.0.0.1:8765/mcp
+```
+
+Responses may come back as plain JSON or as a server-sent-events stream; a session identifier the server assigns is sent back on later requests, as the transport requires. When the endpoint needs a header (for example an authorization token), pass it with the repeatable `--header 'Name: value'` option — header values are sent with every request and are never written into reports or baselines:
+
+```bash
+mcp-context-auditor --server-url https://example.com/mcp --header 'Authorization: Bearer …'
+```
+
+The older HTTP-with-server-sent-events transport (a long-lived GET stream with a separate posting endpoint) is not supported; a server that only speaks it is reported as a setup error (exit 2). A bundled HTTP demo server (`examples/demo_http_server.py`) serves the same three tools as the stdio demo, and measuring it gives the identical report.
 
 ## Gate CI against a budget and a baseline
 
@@ -109,7 +123,6 @@ The demo server offers two small tools and one deliberately bloated documentatio
 
 ## Roadmap
 
-- Remote servers over streamable HTTP, alongside stdio.
 - Reading the server to measure from an MCP client configuration file (`.mcp.json`, VS Code, Codex dialects).
 - Per-model exact tokenizers as optional extras.
 

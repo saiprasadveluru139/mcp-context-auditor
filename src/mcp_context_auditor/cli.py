@@ -26,6 +26,10 @@ from .client import (
     StandardInputOutputServerClient,
     load_tool_definitions_from_catalog_file,
 )
+from .http_client import (
+    StreamableHttpServerClient,
+    parse_additional_request_headers,
+)
 from .report import (
     build_report_document,
     render_report_as_json,
@@ -52,6 +56,18 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--catalog-file",
         default=None,
         help="path to a saved tools/list document (JSON) to measure offline instead of a live server",
+    )
+    argument_parser.add_argument(
+        "--server-url",
+        default=None,
+        help="URL of an MCP server speaking streamable HTTP, for example http://127.0.0.1:8765/mcp",
+    )
+    argument_parser.add_argument(
+        "--header",
+        action="append",
+        default=[],
+        metavar="'Name: value'",
+        help="extra HTTP header to send with every --server-url request (repeatable; values are never written into reports)",
     )
     argument_parser.add_argument(
         "--context-window-token-count",
@@ -104,9 +120,24 @@ def main(argument_list: list[str] | None = None) -> int:
     argument_parser = build_argument_parser()
     arguments = argument_parser.parse_args(argument_list)
 
-    if bool(arguments.server_command) == bool(arguments.catalog_file):
+    selected_source_count = sum(
+        bool(selected_source)
+        for selected_source in (
+            arguments.server_command,
+            arguments.catalog_file,
+            arguments.server_url,
+        )
+    )
+    if selected_source_count != 1:
         print(
-            "error: give exactly one of --server-command or --catalog-file",
+            "error: give exactly one of --server-command, --catalog-file, "
+            "or --server-url",
+            file=sys.stderr,
+        )
+        return 2
+    if arguments.header and not arguments.server_url:
+        print(
+            "error: --header only applies with --server-url",
             file=sys.stderr,
         )
         return 2
@@ -123,6 +154,14 @@ def main(argument_list: list[str] | None = None) -> int:
     try:
         if arguments.catalog_file:
             tool_definitions = load_tool_definitions_from_catalog_file(arguments.catalog_file)
+        elif arguments.server_url:
+            http_server_client = StreamableHttpServerClient(
+                arguments.server_url,
+                additional_request_headers=parse_additional_request_headers(
+                    arguments.header
+                ),
+            )
+            tool_definitions = http_server_client.list_tools()
         else:
             server_client = StandardInputOutputServerClient(
                 shlex.split(arguments.server_command)
