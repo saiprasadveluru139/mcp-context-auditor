@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-context-auditor"
-version = "0.1.0"
+version = "0.2.0"
 description = "Measure how many context-window tokens an MCP server's tool catalog costs, rank the tools by cost, and gate CI against budgets and a saved baseline."
 readme = "README.md"
 requires-python = ">=3.11"

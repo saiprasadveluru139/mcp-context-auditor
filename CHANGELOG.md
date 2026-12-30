@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-30
 
 - Streamable HTTP transport: `--server-url <url>` measures a remote server (plain-JSON or server-sent-events responses; a server-assigned `Mcp-Session-Id` is sent back on later requests), with repeatable `--header 'Name: value'` for endpoints that need one — header values are sent with every request and never written into reports or baselines. Exactly one of `--server-command`, `--catalog-file`, or `--server-url` must be given. The older HTTP-with-server-sent-events transport is not supported and is reported as a setup error. New bundled `examples/demo_http_server.py` serves the demo tools over HTTP and measures identically to the stdio demo (1,004 estimated tokens, same ranking).
 

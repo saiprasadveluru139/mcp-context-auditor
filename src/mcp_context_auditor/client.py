@@ -46,7 +46,7 @@ class StandardInputOutputServerClient:
             self._send_message(server_process, self._build_request("initialize", {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "mcp-context-auditor", "version": "0.1.0"},
+                "clientInfo": {"name": "mcp-context-auditor", "version": "0.2.0"},
             }))
             self._read_response(server_process, "initialize")
             self._send_message(server_process, {
